@@ -1,0 +1,7 @@
+streamlit
+pandas<2.3
+matplotlib
+seaborn
+wordcloud
+urlextract
+emoji

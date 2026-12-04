@@ -83,6 +83,25 @@ Track your chat activity patterns through:
 
 ---
 
+## 🚀 Run Locally
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+## 📱 How to Export a WhatsApp Chat
+
+1. Open the group (or individual) chat in WhatsApp.
+2. Tap the **three dots** (⋮) at the top right.
+3. Go to **More** → **Export chat**.
+4. Choose **Without media**.
+5. WhatsApp gives you a **zipped file** — **extract it** to get the `.txt` file.
+
+> ⚠️ Upload only the extracted `.txt` file to the app, **not the `.zip`**.
+
+---
+
 #### Snapshots
 
 Get a visual tour of the analyzer in action! These snapshots showcase how the project looks, feels, and functions 
