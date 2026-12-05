@@ -29,6 +29,7 @@ export default function App() {
   const [user, setUser] = useState('Overall')
   const [ran, setRan] = useState(false)
   const [data, setData] = useState(null)
+  const [run, setRun] = useState(0) // remount Dashboard on every result so the count-up replays
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const replace = useRef(null)
@@ -50,7 +51,7 @@ export default function App() {
 
   const analyze = useCallback(async (f, u) => {
     setLoading(true); setError('')
-    try { setData(await post('/api/analyze', f, u)) } catch (e) { setError(e.message) } finally { setLoading(false) }
+    try { setData(await post('/api/analyze', f, u)); setRun((n) => n + 1) } catch (e) { setError(e.message) } finally { setLoading(false) }
   }, [])
 
   const onFile = async (f) => {
@@ -109,7 +110,7 @@ export default function App() {
             )}
             {ran && data && (
               <div className={loading ? 'loading' : ''} aria-busy={loading}>
-                <Dashboard data={data} T={T} mode={mode} />
+                <Dashboard key={run} data={data} T={T} mode={mode} />
               </div>
             )}
           </>

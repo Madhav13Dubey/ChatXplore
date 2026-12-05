@@ -70,7 +70,8 @@ Track your chat activity patterns through:
 | 🧩 Component   | 🔧 Description                                 |
 | -------------- | ---------------------------------------------- |
 | **Python**     | Core language used for logic and data handling |
-| **Streamlit**  | UI framework to build interactive web apps     |
+| **React + Vite** | Frontend UI (Recharts for charts)            |
+| **Starlette**  | Lightweight API serving the analysis as JSON   |
 | **pandas**     | Data manipulation and analysis                 |
 | **matplotlib** | Plotting library for static, animated graphs   |
 | **seaborn**    | Beautiful statistical data visualization       |
@@ -85,20 +86,74 @@ Track your chat activity patterns through:
 
 ## 🚀 Run Locally
 
-The UI is a React app (`frontend/`). The Python code (`preprocessor.py`, `helper.py`, `server.py`) only does the analysis and serves it as JSON.
+ChatXplore is a **React** app (`frontend/`) backed by a small **Python** API (`server.py`) that reuses `preprocessor.py` and `helper.py` for the analysis. Everything runs on your machine; your chat never leaves it.
+
+### Prerequisites
+
+- **Python 3.10+**
+- **Node.js 18+** (includes `npm`)
+
+### 1. Install the Python dependencies
+
+From the project root:
 
 ```powershell
 python -m pip install -r requirements.txt
+```
+
+### 2. Build the frontend (one time)
+
+```powershell
 cd frontend
 npm install
 npm run build
 cd ..
+```
+
+### 3. Start the app
+
+```powershell
 python -m uvicorn server:app --port 8000
 ```
 
-Then open http://localhost:8000.
+Open **http://localhost:8000**, upload your extracted chat `.txt` file, pick a person (or **Overall**) and click **Show analysis**.
 
-For UI development, run `python -m uvicorn server:app --port 8000` in one terminal and `npm run dev` (inside `frontend/`) in another, then open http://localhost:5173.
+> Re-run `npm run build` after changing anything inside `frontend/`.
+
+### Development mode (live reload)
+
+Run the API and the Vite dev server in two terminals:
+
+```powershell
+python -m uvicorn server:app --port 8000
+```
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Then open **http://localhost:5173** (it proxies `/api` to port 8000).
+
+### Troubleshooting
+
+| Problem | Fix |
+| ------- | --- |
+| `pip` / `streamlit` blocked on Windows | Use `python -m pip ...` and `python -m uvicorn ...` instead |
+| Page shows "Not Found" | The frontend isn't built yet. Run `npm run build` inside `frontend/` |
+| Port 8000 already in use | Use another port, e.g. `--port 8001` (and update `vite.config.js` if using dev mode) |
+| "Please choose the extracted .txt file" | Upload the `.txt`, not the `.zip` |
+
+### Project structure
+
+```
+ChatXplore/
+├── server.py          # JSON API + serves frontend/dist
+├── helper.py          # analysis functions
+├── preprocessor.py    # parses the WhatsApp export
+├── requirements.txt
+└── frontend/          # React + Vite UI
+```
 
 ## 📱 How to Export a WhatsApp Chat
 
