@@ -3,73 +3,107 @@ import preprocessor, helper
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-st.set_page_config(page_title="ChatXplore", page_icon="💬", layout="wide")
+st.set_page_config(page_title="ChatXplore", page_icon="💬", layout="wide", initial_sidebar_state="collapsed")
 
 # ---------- Design tokens (single source of truth) ----------
 BG, SURFACE, BORDER = "#f6f7f9", "#ffffff", "#e4e7ec"
 TEXT, MUTED = "#101828", "#667085"
-ACCENT = "#2b4a8b"            # restrained navy: primary actions + primary data series
-SERIES = ["#2b4a8b", "#3c8d93", "#b9822f", "#a8506a", "#4d8a5f"]   # categorical, muted
+ACCENT = "#2b4a8b"            # navy: primary actions + primary data series
+SERIES = ["#2b4a8b", "#3c8d93", "#b9822f", "#a8506a", "#4d8a5f"]   # categorical, muted, solid
 
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {{ --bg:{BG}; --surface:{SURFACE}; --border:{BORDER}; --text:{TEXT}; --muted:{MUTED}; --accent:{ACCENT};
-        --radius:8px; --shadow:0 1px 2px rgba(16,24,40,.05); }}
+        --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04); }}
 html, body, .stApp, [class*="css"] {{ font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }}
 .stApp {{ background: var(--bg); color: var(--text); }}
 #MainMenu, footer, header[data-testid="stHeader"] {{ visibility: hidden; height: 0; }}
-.block-container {{ padding: 2rem 2.5rem 3rem; max-width: 1180px; }}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ display: none; }}
+.block-container {{ padding: 0 2.5rem 3rem; max-width: 1180px; }}
 
-/* typography scale: 28 / 18 / 14 / 12 */
-h1, h2, h3 {{ color: var(--text); letter-spacing: -.01em; }}
-.page-title {{ font-size: 1.75rem; font-weight: 600; line-height: 1.25; margin: 0; }}
-.page-sub {{ color: var(--muted); font-size: .95rem; line-height: 1.55; margin: .35rem 0 1.5rem; max-width: 62ch; }}
-.section-title {{ font-size: 1.1rem; font-weight: 600; margin: 0 0 .15rem; }}
-.section-sub {{ color: var(--muted); font-size: .85rem; margin: 0 0 .9rem; }}
-.eyebrow {{ color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }}
+/* top bar */
+.topbar {{ display:flex; align-items:center; justify-content:space-between; padding: 1.1rem 0; margin-bottom: 1.8rem;
+  border-bottom: 1px solid var(--border); }}
+.logo {{ display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:1.05rem; letter-spacing:-.01em; }}
+.logo i {{ width:26px; height:26px; border-radius:7px; background: var(--accent); display:inline-flex; align-items:center;
+  justify-content:center; color:#fff; font-style:normal; font-size:.8rem; font-weight:700; }}
+.tag {{ font-size:.75rem; color: var(--muted); border:1px solid var(--border); background: var(--surface);
+  padding:.25rem .65rem; border-radius:999px; }}
+.tag b {{ display:inline-block; width:7px; height:7px; border-radius:50%; background:#4d8a5f; margin-right:.4rem; }}
 
-/* sidebar */
-[data-testid="stSidebar"] {{ background: var(--surface); border-right: 1px solid var(--border); }}
-.brand {{ font-size: 1.05rem; font-weight: 600; margin-bottom: .25rem; }}
-.side-note {{ color: var(--muted); font-size: .8rem; line-height: 1.5; margin-bottom: 1rem; }}
+/* type scale */
+h1, h2, h3 {{ color: var(--text); letter-spacing: -.02em; }}
+.hero-title {{ font-size: 2.6rem; font-weight: 700; line-height: 1.12; margin: .2rem 0 .9rem; letter-spacing:-.03em; }}
+.hero-title em {{ font-style: normal; color: var(--accent); }}
+.page-title {{ font-size: 1.6rem; font-weight: 700; line-height: 1.25; margin: 0; }}
+.page-sub {{ color: var(--muted); font-size: .95rem; line-height: 1.6; margin: .35rem 0 1.4rem; max-width: 56ch; }}
+.section-title {{ font-size: 1.05rem; font-weight: 600; margin: 1.2rem 0 .15rem; }}
+.section-sub {{ color: var(--muted); font-size: .85rem; margin: 0 0 .8rem; }}
+.eyebrow {{ color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }}
 
 /* panels */
 .panel {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow); padding: 1.25rem 1.4rem; }}
+  box-shadow: var(--shadow); padding: 1.1rem 1.25rem; }}
 [data-testid="stVerticalBlockBorderWrapper"] {{ background: var(--surface); border: 1px solid var(--border) !important;
   border-radius: var(--radius) !important; box-shadow: var(--shadow); }}
 
-/* landing: steps + capabilities */
-.steps {{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }}
-.steps li {{ border-top: 2px solid var(--accent); padding-top: .8rem; }}
-.steps li > b {{ display:block; font-size: .95rem; margin-bottom: .25rem; }}
-.steps span {{ color: var(--muted); font-size: .85rem; line-height: 1.5; }}
-.caps {{ margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem 2rem; }}
-.caps li {{ font-size: .9rem; padding: .55rem 0; border-bottom: 1px solid var(--border); }}
-.caps li span {{ color: var(--muted); }}
-@media (max-width: 760px) {{ .steps, .caps {{ grid-template-columns: 1fr; }} .block-container {{ padding: 1.25rem 1rem; }} }}
+/* sample preview */
+.preview {{ background: var(--surface); border:1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 24px rgba(16,24,40,.08);
+  overflow:hidden; }}
+.preview .bar {{ display:flex; align-items:center; gap:.4rem; padding:.6rem .9rem; border-bottom:1px solid var(--border); background:#fafbfc; }}
+.preview .bar span {{ width:9px; height:9px; border-radius:50%; background:#d0d5dd; }}
+.preview .bar small {{ margin-left:auto; color: var(--muted); font-size:.7rem; }}
+.preview .body {{ padding: 1rem; }}
+.mini {{ display:grid; grid-template-columns: repeat(4,1fr); gap:.6rem; margin-bottom: .9rem; }}
+.mini div {{ border:1px solid var(--border); border-top:3px solid var(--c); border-radius:8px; padding:.5rem .6rem; }}
+.mini small {{ display:block; color: var(--muted); font-size:.65rem; }}
+.mini b {{ font-size:1.05rem; font-variant-numeric: tabular-nums; }}
+.preview svg {{ width:100%; height:auto; display:block; }}
 
-/* metrics (native st.metric, restyled) */
-[data-testid="stMetric"] {{ padding: .35rem .25rem; }}
-[data-testid="stMetricLabel"] p {{ color: var(--muted); font-size: .8rem; font-weight: 500; }}
-[data-testid="stMetricValue"] {{ font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }}
+/* KPI row */
+.kpis {{ display:grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 1.4rem; }}
+.kpi {{ background: var(--surface); border:1px solid var(--border); border-top:3px solid var(--c); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: .95rem 1.1rem; transition: border-color .15s, box-shadow .15s; }}
+.kpi:hover {{ box-shadow: 0 4px 12px rgba(16,24,40,.08); }}
+.kpi .l {{ color: var(--muted); font-size: .8rem; font-weight: 500; }}
+.kpi .v {{ font-size: 1.9rem; font-weight: 700; letter-spacing:-.02em; font-variant-numeric: tabular-nums; margin-top:.15rem; }}
+
+/* steps + capabilities */
+.steps {{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns: repeat(3,1fr); gap:1rem; }}
+.steps li {{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem;
+  box-shadow: var(--shadow); }}
+.steps .n {{ display:inline-flex; width:24px; height:24px; border-radius:50%; background: var(--accent); color:#fff;
+  align-items:center; justify-content:center; font-size:.75rem; font-weight:700; margin-bottom:.55rem; }}
+.steps li > b {{ display:block; font-size:.95rem; margin-bottom:.2rem; }}
+.steps span.d {{ color: var(--muted); font-size:.85rem; line-height:1.5; }}
+.caps {{ margin:0; padding:0; list-style:none; display:grid; grid-template-columns: repeat(3,1fr); gap:.8rem; }}
+.caps li {{ display:flex; gap:.7rem; background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
+  padding:.8rem 1rem; transition: border-color .15s, transform .15s; }}
+.caps li:hover {{ border-color: var(--c); transform: translateY(-1px); }}
+.caps li::before {{ content:""; flex:none; width:4px; border-radius:2px; background: var(--c); }}
+.caps b {{ display:block; font-size:.9rem; }}
+.caps span {{ color: var(--muted); font-size:.8rem; }}
+@media (max-width: 860px) {{ .steps, .caps, .kpis {{ grid-template-columns: 1fr 1fr; }} .hero-title {{ font-size: 2rem; }}
+  .block-container {{ padding: 0 1rem 2rem; }} }}
+@media (max-width: 560px) {{ .steps, .caps, .kpis {{ grid-template-columns: 1fr; }} }}
 
 /* tabs */
 .stTabs [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid var(--border); }}
 .stTabs [data-baseweb="tab"] {{ padding: .6rem 0; color: var(--muted); font-weight: 500; }}
-.stTabs [aria-selected="true"] {{ color: var(--text); }}
+.stTabs [aria-selected="true"] {{ color: var(--text); font-weight: 600; }}
 .stTabs [data-baseweb="tab-highlight"] {{ background: var(--accent); height: 2px; }}
 
-/* inputs + buttons: solid, one radius, clear focus state */
-.stButton > button {{ width: 100%; border-radius: var(--radius); font-weight: 500; box-shadow: var(--shadow); }}
-.stButton > button[kind="primary"] {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
-.stButton > button[kind="primary"]:hover {{ background: #223c72; border-color: #223c72; color:#fff; }}
+/* inputs + buttons */
+.stButton > button {{ width: 100%; border-radius: 8px; font-weight: 500; box-shadow: var(--shadow); }}
+.stButton > button[kind="primary"] {{ background: var(--accent); border-color: var(--accent); color:#fff; }}
+.stButton > button[kind="primary"]:hover {{ background:#223c72; border-color:#223c72; color:#fff; }}
 .stButton > button:focus-visible, [data-baseweb="select"] > div:focus-within {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
-[data-testid="stFileUploader"] section {{ background: var(--bg); border: 1px dashed #c4cad4; border-radius: var(--radius); }}
-[data-testid="stDataFrame"] {{ border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }}
-.empty {{ text-align: center; padding: 3.5rem 1rem; color: var(--muted); }}
+[data-testid="stFileUploader"] section {{ background: #f8f9fb; border: 1.5px dashed #b8c0cc; border-radius: var(--radius); padding: 1.4rem; }}
+[data-testid="stFileUploader"] section:hover {{ border-color: var(--accent); background:#f3f6fb; }}
+[data-testid="stDataFrame"] {{ border: 1px solid var(--border); border-radius: 8px; overflow:hidden; }}
+.empty {{ text-align:center; padding: 3.5rem 1rem; color: var(--muted); }}
 .empty b {{ display:block; color: var(--text); font-size: 1rem; margin-bottom: .25rem; }}
 .foot {{ color: var(--muted); font-size: .78rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }}
 </style>
@@ -100,48 +134,81 @@ def section(title, sub=""):
     st.markdown(f'<p class="section-title">{title}</p><p class="section-sub">{sub}</p>', unsafe_allow_html=True)
 
 
+def kpi(label, value, color):
+    return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value:,}</div></div>'
+
+
+TOPBAR = ('<div class="topbar"><div class="logo"><i>C</i>ChatXplore</div>'
+          '<span class="tag"><b></b>Runs locally · your chat stays on this device</span></div>')
 FOOT = '<div class="foot">ChatXplore · Analysis runs locally; your chat never leaves this device.</div>'
 
-# ---------- Sidebar ----------
-st.sidebar.markdown('<div class="brand">ChatXplore</div>', unsafe_allow_html=True)
-st.sidebar.markdown('<p class="side-note">Upload an exported WhatsApp chat (<b>.txt</b>, not the zip).</p>',
-                    unsafe_allow_html=True)
-uploaded_file = st.sidebar.file_uploader("Chat file", type=["txt"], label_visibility="collapsed")
-
-
-# ---------- Landing ----------
-def landing():
-    st.markdown("""
-    <p class="eyebrow">WhatsApp chat analytics</p>
-    <h1 class="page-title">Understand how your conversations work</h1>
-    <p class="page-sub">Upload a chat export to see message volume, activity patterns, top contributors,
-    common words and emoji usage. Everything is computed locally.</p>
-    """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div class="panel">
-      <ol class="steps">
-        <li><b>1. Export</b><span>In WhatsApp open the chat, then ⋮ → More → Export chat → Without media.</span></li>
-        <li><b>2. Extract</b><span>Unzip the download and keep the <b>.txt</b> file.</span></li>
-        <li><b>3. Analyze</b><span>Upload the file in the sidebar, choose a person and run the analysis.</span></li>
-      </ol>
+PREVIEW = f"""
+<div class="preview">
+  <div class="bar"><span></span><span></span><span></span><small>Sample preview</small></div>
+  <div class="body">
+    <div class="mini">
+      <div style="--c:{SERIES[0]}"><small>Messages</small><b>12,480</b></div>
+      <div style="--c:{SERIES[1]}"><small>Words</small><b>96,214</b></div>
+      <div style="--c:{SERIES[2]}"><small>Media</small><b>1,032</b></div>
+      <div style="--c:{SERIES[3]}"><small>Links</small><b>487</b></div>
     </div>
-    <p class="section-title" style="margin-top:2rem">What you get</p>
-    <ul class="caps">
-      <li>Summary metrics <span>messages, words, media, links</span></li>
-      <li>Timelines <span>monthly and daily volume</span></li>
-      <li>Activity <span>busiest days, months and hours</span></li>
-      <li>Contributors <span>share of messages per person</span></li>
-      <li>Language <span>word cloud and top words</span></li>
-      <li>Emoji <span>frequency and distribution</span></li>
-    </ul>
-    """, unsafe_allow_html=True)
+    <svg viewBox="0 0 420 170" role="img" aria-label="Sample message volume chart">
+      <g stroke="#eef0f3"><line x1="0" y1="30" x2="420" y2="30"/><line x1="0" y1="80" x2="420" y2="80"/><line x1="0" y1="130" x2="420" y2="130"/></g>
+      <polyline fill="none" stroke="{SERIES[0]}" stroke-width="2.5" points="0,120 40,100 80,110 120,70 160,85 200,50 240,65 280,35 320,55 360,30 420,45"/>
+      <g fill="{SERIES[1]}"><rect x="10" y="150" width="22" height="14" rx="2"/><rect x="50" y="140" width="22" height="24" rx="2"/>
+      <rect x="90" y="128" width="22" height="36" rx="2"/><rect x="130" y="144" width="22" height="20" rx="2"/>
+      <rect x="170" y="120" width="22" height="44" rx="2"/><rect x="210" y="136" width="22" height="28" rx="2"/>
+      <rect x="250" y="112" width="22" height="52" rx="2"/><rect x="290" y="132" width="22" height="32" rx="2"/>
+      <rect x="330" y="118" width="22" height="46" rx="2"/><rect x="370" y="140" width="22" height="24" rx="2"/></g>
+    </svg>
+  </div>
+</div>
+"""
 
+STEPS = """
+<ol class="steps">
+  <li><span class="n">1</span><b>Export from WhatsApp</b><span class="d">Open the chat, tap ⋮ → More → Export chat → Without media.</span></li>
+  <li><span class="n">2</span><b>Extract the zip</b><span class="d">Unzip the download and keep the <b style="display:inline">.txt</b> file.</span></li>
+  <li><span class="n">3</span><b>Upload and analyze</b><span class="d">Drop the file above, pick a person and view the dashboard.</span></li>
+</ol>
+"""
 
-if uploaded_file is None:
-    landing()
+CAPS = "".join(f'<li style="--c:{c}"><div><b>{t}</b><span>{d}</span></div></li>' for c, t, d in [
+    (SERIES[0], "Summary metrics", "Messages, words, media and links"),
+    (SERIES[1], "Timelines", "Monthly and daily message volume"),
+    (SERIES[2], "Activity", "Busiest days, months and hours"),
+    (SERIES[3], "Contributors", "Share of messages per person"),
+    (SERIES[4], "Language", "Word cloud and most common words"),
+    (SERIES[0], "Emoji", "Frequency and distribution"),
+])
+
+st.markdown(TOPBAR, unsafe_allow_html=True)
+
+# ---------- Upload (always on the main page) ----------
+has_file = st.session_state.get("chat_file") is not None
+
+if not has_file:
+    left, right = st.columns([1.05, 1], gap="large")
+    with left:
+        st.markdown('<p class="eyebrow">WhatsApp chat analytics</p>'
+                    '<h1 class="hero-title">See what your chats <em>really</em> say</h1>'
+                    '<p class="page-sub">Upload a chat export to explore message volume, activity patterns, '
+                    'top contributors, common words and emoji usage.</p>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("**Upload your chat**")
+            st.caption("Select the extracted .txt file (not the .zip).")
+            st.file_uploader("Chat file", type=["txt"], key="chat_file", label_visibility="collapsed")
+    with right:
+        st.markdown(PREVIEW, unsafe_allow_html=True)
+
+    st.markdown('<p class="section-title" style="margin-top:2.2rem">How it works</p>', unsafe_allow_html=True)
+    st.markdown(STEPS, unsafe_allow_html=True)
+    st.markdown('<p class="section-title" style="margin-top:2rem">What you get</p>', unsafe_allow_html=True)
+    st.markdown(f'<ul class="caps">{CAPS}</ul>', unsafe_allow_html=True)
     st.markdown(FOOT, unsafe_allow_html=True)
     st.stop()
+
+uploaded_file = st.session_state["chat_file"]
 
 # ---------- Data ----------
 data = uploaded_file.getvalue().decode("utf-8")
@@ -152,11 +219,20 @@ if 'group_notification' in user_list:
     user_list.remove('group_notification')
 user_list.sort()
 user_list.insert(0, "Overall")
-selected_user = st.sidebar.selectbox("Analyze for", user_list)
-run = st.sidebar.button("Show analysis", type="primary")
 
-if not run:
-    st.markdown('<div class="empty"><b>File loaded</b>Select a person (or Overall) in the sidebar, '
+# ---------- Toolbar ----------
+c_file, c_user, c_btn = st.columns([2, 2, 1], vertical_alignment="bottom")
+with c_file:
+    with st.expander(f"File: {uploaded_file.name}"):
+        st.file_uploader("Replace file", type=["txt"], key="chat_file")
+with c_user:
+    selected_user = st.selectbox("Analyze for", user_list)
+with c_btn:
+    if st.button("Show analysis", type="primary"):
+        st.session_state["ran"] = uploaded_file.name
+
+if st.session_state.get("ran") != uploaded_file.name:
+    st.markdown('<div class="empty"><b>File loaded</b>Select a person (or Overall), '
                 'then choose Show analysis.</div>', unsafe_allow_html=True)
     st.stop()
 
@@ -167,14 +243,11 @@ st.markdown(f'<h1 class="page-title">{selected_user}</h1>'
             f'<p class="page-sub">Chat analysis · {df["only_date"].min()} to {df["only_date"].max()}</p>',
             unsafe_allow_html=True)
 
-with st.container(border=True):
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Messages", f"{num_messages:,}")
-    c2.metric("Words", f"{words:,}")
-    c3.metric("Media shared", f"{num_media_message:,}")
-    c4.metric("Links shared", f"{num_links:,}")
+st.markdown('<div class="kpis">'
+            + kpi("Messages", num_messages, SERIES[0]) + kpi("Words", words, SERIES[1])
+            + kpi("Media shared", num_media_message, SERIES[2]) + kpi("Links shared", num_links, SERIES[3])
+            + '</div>', unsafe_allow_html=True)
 
-st.write("")
 tab_time, tab_activity, tab_lang, tab_emoji = st.tabs(["Timelines", "Activity", "Language", "Emoji"])
 
 with tab_time:
@@ -211,7 +284,7 @@ with tab_activity:
             st.caption("By month")
             busy_month = helper.month_activity_map(selected_user, df)
             fig, ax = new_fig(5, 3.4)
-            ax.bar(busy_month.index, busy_month.values, color=SERIES[0], width=.6)
+            ax.bar(busy_month.index, busy_month.values, color=SERIES[2], width=.6)
             plt.xticks(rotation=45, ha="right")
             show(fig)
 
@@ -232,7 +305,7 @@ with tab_activity:
         with col1:
             with st.container(border=True):
                 fig, ax = new_fig(6, 3.4)
-                ax.bar(x.index, x.values, color=SERIES[0], width=.6)
+                ax.bar(x.index, x.values, color=SERIES[3], width=.6)
                 plt.xticks(rotation=45, ha="right")
                 show(fig)
         with col2:
@@ -253,7 +326,7 @@ with tab_lang:
         most_common_df = helper.most_common_words(selected_user, df)
         with st.container(border=True):
             fig, ax = new_fig(5, 5)
-            ax.barh(most_common_df[0], most_common_df[1], color=SERIES[0])
+            ax.barh(most_common_df[0], most_common_df[1], color=SERIES[4])
             ax.invert_yaxis()
             show(fig)
 
