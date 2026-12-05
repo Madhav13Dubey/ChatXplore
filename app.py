@@ -2,6 +2,7 @@ import streamlit as st
 import preprocessor, helper
 import matplotlib.pyplot as plt
 import seaborn as sns
+import altair as alt
 
 st.set_page_config(page_title="ChatXplore", page_icon="💬", layout="wide", initial_sidebar_state="collapsed")
 
@@ -348,10 +349,11 @@ with tab_lang:
         section("Most common words", "Top 20, stop-words removed")
         most_common_df = helper.most_common_words(selected_user, df)
         with st.container(border=True):
-            fig, ax = new_fig(5, 5)
-            ax.barh(most_common_df[0], most_common_df[1], color=SERIES[4])
-            ax.invert_yaxis()
-            show(fig)
+            words_df = most_common_df.rename(columns={0: 'Word', 1: 'Count'})
+            st.altair_chart(
+                alt.Chart(words_df).mark_bar(color=SERIES[4], cornerRadiusEnd=2).encode(
+                    x=alt.X('Count:Q', title=None), y=alt.Y('Word:N', sort=None, title=None, axis=alt.Axis(labelOverlap=False, labelLimit=140)),
+                    tooltip=['Word', 'Count']).properties(height=24 * len(words_df)))
 
 with tab_emoji:
     section("Emoji usage", "Frequency and share of the top five")
@@ -361,13 +363,21 @@ with tab_emoji:
     else:
         col1, col2 = st.columns(2)
         with col1:
-            st.dataframe(emoji_df, hide_index=True)
+            st.dataframe(emoji_df.assign(Emoji=emoji_df['Emoji'] + '\ufe0f'), hide_index=True)
         with col2:
+            top = emoji_df.head().copy()
+            top['Emoji'] = top['Emoji'] + '\ufe0f'
+            top['Share'] = (top['Count'] / top['Count'].sum() * 100).map(lambda v: f"{v:.1f}%")
+            base = alt.Chart(top).encode(
+                theta=alt.Theta('Count:Q', stack=True),
+                order=alt.Order('Count:Q', sort='descending'),
+                color=alt.Color('Emoji:N', legend=None,
+                                scale=alt.Scale(domain=list(top['Emoji']), range=SERIES[:len(top)])),
+                tooltip=['Emoji', 'Count', 'Share'])
+            pie = base.mark_arc(outerRadius=120, stroke=SURFACE, strokeWidth=2)
+            pct = base.mark_text(radius=82, fontWeight="bold", size=13).encode(text='Share:N', color=alt.value("white"))
+            icons = base.mark_text(radius=148, size=28).encode(text='Emoji:N', color=alt.value(TEXT))
             with st.container(border=True):
-                fig, ax = new_fig(4.5, 4.5)
-                ax.pie(emoji_df['Count'].head(), labels=emoji_df['Emoji'].head(), autopct="%0.1f%%",
-                       colors=SERIES, textprops={"color": TEXT},
-                       wedgeprops={"edgecolor": SURFACE, "linewidth": 2})
-                show(fig)
+                st.altair_chart((pie + pct + icons).properties(width=360, height=360))
 
 st.markdown(FOOT, unsafe_allow_html=True)

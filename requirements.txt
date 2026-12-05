@@ -1,4 +1,5 @@
 streamlit
+altair
 pandas<2.3
 matplotlib
 seaborn
