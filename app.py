@@ -89,7 +89,10 @@ h1, h2, h3 {{ color: var(--text); letter-spacing: -.02em; }}
   .block-container {{ padding: 0 1rem 2rem; }} }}
 @media (max-width: 560px) {{ .steps, .caps, .kpis {{ grid-template-columns: 1fr; }} }}
 
-/* tabs */
+/* section groups */
+.group {{ font-size: 1.25rem; font-weight: 700; margin: 2.2rem 0 .4rem; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }}
+
+/* (tabs unused) */
 .stTabs [data-baseweb="tab-list"] {{ gap: 1.5rem; border-bottom: 1px solid var(--border); }}
 .stTabs [data-baseweb="tab"] {{ padding: .6rem 0; color: var(--muted); font-weight: 500; }}
 .stTabs [aria-selected="true"] {{ color: var(--text); font-weight: 600; }}
@@ -248,7 +251,15 @@ st.markdown('<div class="kpis">'
             + kpi("Media shared", num_media_message, SERIES[2]) + kpi("Links shared", num_links, SERIES[3])
             + '</div>', unsafe_allow_html=True)
 
-tab_time, tab_activity, tab_lang, tab_emoji = st.tabs(["Timelines", "Activity", "Language", "Emoji"])
+def group(title):
+    st.markdown(f'<h2 class="group">{title}</h2>', unsafe_allow_html=True)
+    return st.container()
+
+
+tab_time = group("Timelines")
+tab_activity = group("Activity")
+tab_lang = group("Language")
+tab_emoji = group("Emoji")
 
 with tab_time:
     section("Monthly", "Messages per month")
