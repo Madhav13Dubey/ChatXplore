@@ -14,6 +14,7 @@ SERIES = ["#2b4a8b", "#3c8d93", "#b9822f", "#a8506a", "#4d8a5f"]   # categorical
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@property --n {{ syntax: '<integer>'; initial-value: 0; inherits: true; }}
 
 :root {{ --bg:{BG}; --surface:{SURFACE}; --border:{BORDER}; --text:{TEXT}; --muted:{MUTED}; --accent:{ACCENT};
         --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04); }}
@@ -68,7 +69,17 @@ h1, h2, h3 {{ color: var(--text); letter-spacing: -.02em; }}
   box-shadow: var(--shadow); padding: .95rem 1.1rem; transition: border-color .15s, box-shadow .15s; }}
 .kpi:hover {{ box-shadow: 0 4px 12px rgba(16,24,40,.08); }}
 .kpi .l {{ color: var(--muted); font-size: .8rem; font-weight: 500; }}
-.kpi .v {{ font-size: 1.9rem; font-weight: 700; letter-spacing:-.02em; font-variant-numeric: tabular-nums; margin-top:.15rem; }}
+.kpi .v {{ font-size: 1.9rem; font-weight: 700; letter-spacing:-.02em; font-variant-numeric: tabular-nums; margin-top:.15rem;
+  display: grid; }}
+.kpi .v > span {{ grid-area: 1 / 1; }}
+/* count-up on first view: a CSS counter runs 0 -> value, then the exact formatted number takes over */
+.kpi .cnt {{ counter-reset: n var(--n); animation: kcount 1.4s cubic-bezier(.2,.7,.2,1) both, khide .01s 1.4s forwards; }}
+.kpi .cnt::after {{ content: counter(n); }}
+.kpi .real {{ opacity: 0; animation: kshow .01s 1.4s forwards; }}
+@keyframes kcount {{ from {{ --n: 0; }} }}
+@keyframes khide {{ to {{ opacity: 0; }} }}
+@keyframes kshow {{ to {{ opacity: 1; }} }}
+@media (prefers-reduced-motion: reduce) {{ .kpi .cnt {{ display: none; }} .kpi .real {{ opacity: 1; animation: none; }} }}
 
 /* steps + capabilities */
 .steps {{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns: repeat(3,1fr); gap:1rem; }}
@@ -138,7 +149,8 @@ def section(title, sub=""):
 
 
 def kpi(label, value, color):
-    return f'<div class="kpi" style="--c:{color}"><div class="l">{label}</div><div class="v">{value:,}</div></div>'
+    return (f'<div class="kpi" style="--c:{color};--n:{int(value)}"><div class="l">{label}</div>'
+            f'<div class="v"><span class="cnt" aria-hidden="true"></span><span class="real">{value:,}</span></div></div>')
 
 
 TOPBAR = ('<div class="topbar"><div class="logo"><i>C</i>ChatXplore</div>'
