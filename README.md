@@ -85,10 +85,20 @@ Track your chat activity patterns through:
 
 ## 🚀 Run Locally
 
+The UI is a React app (`frontend/`). The Python code (`preprocessor.py`, `helper.py`, `server.py`) only does the analysis and serves it as JSON.
+
 ```powershell
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+cd frontend
+npm install
+npm run build
+cd ..
+python -m uvicorn server:app --port 8000
 ```
+
+Then open http://localhost:8000.
+
+For UI development, run `python -m uvicorn server:app --port 8000` in one terminal and `npm run dev` (inside `frontend/`) in another, then open http://localhost:5173.
 
 ## 📱 How to Export a WhatsApp Chat
 
