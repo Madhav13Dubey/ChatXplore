@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Dashboard from './Dashboard'
 import DotGrid from './DotGrid'
 import Landing, { Dropzone } from './Landing'
+import Progress from './Progress'
 import { THEMES, applyTheme } from './theme'
 
 const initialDark = () => {
@@ -19,6 +20,26 @@ async function post(path, file, user) {
   return json
 }
 
+// XHR (not fetch) so we get real upload progress
+function analyzeReq(file, user, onProgress) {
+  return new Promise((resolve, reject) => {
+    const body = new FormData()
+    body.append('file', file)
+    if (user) body.append('user', user)
+    const x = new XMLHttpRequest()
+    x.open('POST', '/api/analyze')
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total)
+    x.upload.onload = () => onProgress(1)
+    x.onerror = () => reject(new Error('Could not reach the server. Is it running?'))
+    x.onload = () => {
+      let json = {}
+      try { json = JSON.parse(x.responseText) } catch { /* non-JSON error body */ }
+      x.status >= 200 && x.status < 300 ? resolve(json) : reject(new Error(json.error || 'Something went wrong. Try again.'))
+    }
+    x.send(body)
+  })
+}
+
 export default function App() {
   const [dark, setDark] = useState(initialDark)
   const mode = dark ? 'dark' : 'light'
@@ -31,6 +52,7 @@ export default function App() {
   const [data, setData] = useState(null)
   const [run, setRun] = useState(0) // remount Dashboard on every result so the count-up replays
   const [loading, setLoading] = useState(false)
+  const [upload, setUpload] = useState(0) // real upload fraction 0..1
   const [error, setError] = useState('')
   const replace = useRef(null)
 
@@ -50,8 +72,8 @@ export default function App() {
   }, [])
 
   const analyze = useCallback(async (f, u) => {
-    setLoading(true); setError('')
-    try { setData(await post('/api/analyze', f, u)); setRun((n) => n + 1) } catch (e) { setError(e.message) } finally { setLoading(false) }
+    setLoading(true); setError(''); setUpload(0)
+    try { setData(await analyzeReq(f, u, setUpload)); setRun((n) => n + 1) } catch (e) { setError(e.message) } finally { setLoading(false) }
   }, [])
 
   const onFile = async (f) => {
@@ -108,6 +130,7 @@ export default function App() {
             {!ran && (
               <div className="empty"><b>File loaded</b>Select a person (or Overall), then choose Show analysis.</div>
             )}
+            <Progress active={loading} upload={upload} skeleton={!data} />
             {ran && data && (
               <div className={loading ? 'loading' : ''} aria-busy={loading}>
                 <Dashboard key={run} data={data} T={T} mode={mode} />
