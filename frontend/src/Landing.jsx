@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Counter } from './Dashboard'
 
 const HEADLINE = ['See', 'what', 'your', 'chats', 'really', 'say']
-const STRIP = ['Message stats', 'Timelines', 'Weekly heatmap', 'Top users', 'Word cloud', 'Common words', 'Emoji analysis', '100% private']
+const STRIP = ['Message stats', 'Timelines', 'Weekly heatmap', 'Top users', 'Word cloud', 'Common words', 'Emoji analysis', 'Never stored']
 const BAR_HEIGHTS = [0, 10, 22, 6, 30, 14, 38, 18, 32, 10]
 const MINI = [['Messages', 12480], ['Words', 96214], ['Media', 1032], ['Links', 487]]
 

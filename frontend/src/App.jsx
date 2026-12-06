@@ -96,7 +96,7 @@ export default function App() {
       <div className="app">
         <header className="topbar">
           <div className="logo"><i>C</i>ChatXplore</div>
-          <span className="tag"><b />Runs locally · your chat stays on this device</span>
+          <span className="tag"><b />Private · your chat is never stored</span>
           <label className="switch">
             <input type="checkbox" role="switch" checked={dark} onChange={(e) => setDark(e.target.checked)} />
             <span className="track"><span className="thumb" /></span>
@@ -138,7 +138,7 @@ export default function App() {
             )}
           </>
         )}
-        <div className="foot">ChatXplore · Analysis runs locally; your chat never leaves this device.</div>
+        <div className="foot">ChatXplore · Your chat is analyzed in memory and never stored.</div>
       </div>
     </>
   )
