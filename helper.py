@@ -1,7 +1,13 @@
-from streamlit import columns
+import re
+import math
 from urlextract import URLExtract
 from wordcloud import WordCloud
 extract = URLExtract()
+# A URL always has a dot between two non-space characters (or a scheme like ://). Skipping the slow URL
+# extractor for every other message gives the same count much faster.
+URL_HINT = re.compile(r'\S[.\u3002\uff0e\uff61]\S|://')
+# The word cloud only draws ~200 words, so a very large chat is sampled evenly instead of tokenizing every message.
+WORDCLOUD_MAX_MESSAGES = 10000
 import pandas as pd
 from collections import Counter
 import emoji
@@ -15,19 +21,18 @@ def fetch_stats(selected_user,df):
     num_messages = df.shape[0]
 
     # 2. number of words
-    words = []
-    for message in df['message']:
-        words.extend(message.split())
+    num_words = sum(len(message.split()) for message in df['message'])
 
     # 3. fetch number of media message
     num_media_messages = df[df['message'] == '<Media omitted>\n'].shape[0]
 
     # 4.  fetch number of links
-    links = []
+    num_links = 0
     for message in df['message']:
-        links.extend(extract.find_urls(message))
+        if URL_HINT.search(message):
+            num_links += len(extract.find_urls(message))
 
-    return  num_messages,len(words),num_media_messages,len(links)
+    return  num_messages,num_words,num_media_messages,num_links
 
     # if selected_user == 'Overall':
     #     # 1. Fetch number of messages
@@ -61,13 +66,16 @@ def create_wordcloud(selected_user, df):
         df = df[df['user'] == selected_user]
 
     wc = WordCloud(width=500, height=500,min_font_size=10,background_color='white', colormap='ocean')
-    df_wc = wc.generate(df['message'].str.cat(sep=" "))
+    messages = df['message']
+    if len(messages) > WORDCLOUD_MAX_MESSAGES:
+        messages = messages.iloc[::math.ceil(len(messages) / WORDCLOUD_MAX_MESSAGES)]
+    df_wc = wc.generate(messages.str.cat(sep=" "))
     return df_wc
 
 def most_common_words(selected_user, df):
 
-    f = open('stop_hinglish.txt', 'r')
-    stop_words = f.read()
+    with open('stop_hinglish.txt', 'r') as f:
+        stop_words = f.read()
 
     if selected_user != 'Overall':
         df = df[df['user'] == selected_user]
@@ -76,14 +84,11 @@ def most_common_words(selected_user, df):
     temp = df[df['user'] != 'group_notification']
     temp = temp[temp['message'] != '<Media omitted>\n']
 
-    words = []
+    # Count every word once, then run the (substring) stop-word test once per distinct word instead of per occurrence.
+    counts = Counter(word for message in temp['message'] for word in message.lower().split())
+    kept = Counter({word: n for word, n in counts.items() if word not in stop_words})
 
-    for message in temp['message']:
-        for word in message.lower().split():
-            if word not in stop_words:
-                words.append(word)
-
-    most_common_df = pd.DataFrame(Counter(words).most_common(20))
+    most_common_df = pd.DataFrame(kept.most_common(20))
     return most_common_df
 
 def emoji_helper(selected_user, df):
@@ -92,7 +97,7 @@ def emoji_helper(selected_user, df):
 
     emojis = []
     for message in df['message']:
-        emojis.extend([c for c in message if emoji.is_emoji(c)])
+        emojis.extend([c for c in message if not c.isascii() and emoji.is_emoji(c)])  # no ASCII char is an emoji
 
     if not emojis:
         return pd.DataFrame(columns=['Emoji', 'Count'])  # Return an empty DataFrame if no emojis are found
