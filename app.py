@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import altair as alt
 
-st.set_page_config(page_title="ChatXplore", page_icon="💬", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="ChatDetective", page_icon="💬", layout="wide", initial_sidebar_state="collapsed")
 
 # ---------- Design tokens: one palette per mode ----------
 THEMES = {
@@ -275,7 +275,7 @@ def kpi(label, value, color, d):
             f'<div class="v">{counter(value)}</div></div>')
 
 
-FOOT = '<div class="foot">ChatXplore · Analysis runs locally; your chat never leaves this device.</div>'
+FOOT = '<div class="foot">ChatDetective · Analysis runs locally; your chat never leaves this device.</div>'
 
 MINI = "".join(
     f'<div style="--c:{c};--n:{v};--d:{i}"><small>{t}</small><b>{counter(v)}</b></div>'
@@ -319,7 +319,7 @@ STRIP = "".join(f"<span>{t}</span>" for t in ["Message stats", "Timelines", "Wee
 # ---------- Top bar with theme toggle ----------
 c_logo, c_toggle = st.columns([5, 1], vertical_alignment="center")
 with c_logo:
-    st.markdown('<div class="topbar"><div class="logo"><i>C</i>ChatXplore</div>'
+    st.markdown('<div class="topbar"><div class="logo"><i>C</i>ChatDetective</div>'
                 '<span class="tag"><b></b>Runs locally · your chat stays on this device</span></div>', unsafe_allow_html=True)
 with c_toggle:
     st.toggle("Dark mode", key="dark")
