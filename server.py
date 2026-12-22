@@ -1,7 +1,11 @@
 """JSON API for the React frontend. Analysis logic lives in preprocessor.py / helper.py (unchanged)."""
 import base64
+import hashlib
 import io
 import os
+import threading
+import time
+from collections import OrderedDict
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
@@ -15,10 +19,42 @@ import preprocessor
 WORDCLOUD_COLORMAPS = {"light": "ocean", "dark": "summer"}
 
 
-def _load(raw: bytes):
+class _Memo:
+    """Tiny in-memory cache (size + time limited). Only lives in RAM; nothing is written to disk."""
+
+    def __init__(self, size, ttl):
+        self.size, self.ttl, self.items, self.lock = size, ttl, OrderedDict(), threading.Lock()
+
+    def get(self, key, compute):
+        now = time.monotonic()
+        with self.lock:
+            for k in [k for k, (t, _) in self.items.items() if now - t > self.ttl]:
+                del self.items[k]
+            if key in self.items:
+                self.items.move_to_end(key)
+                return self.items[key][1]
+        value = compute()
+        with self.lock:
+            self.items[key] = (now, value)
+            while len(self.items) > self.size:
+                self.items.popitem(last=False)
+        return value
+
+
+# The same file is read by /api/users and then by every /api/analyze (one per person), so keep the parsed
+# chat for a few minutes instead of re-parsing it each time.
+_PARSED = _Memo(size=2, ttl=300)
+_RESULTS = _Memo(size=8, ttl=300)
+
+
+def _parse(raw: bytes):
     df = preprocessor.preprocess(raw.decode("utf-8"))
     users = sorted(u for u in df["user"].unique().tolist() if u != "group_notification")
     return df, ["Overall"] + users
+
+
+def _load(raw: bytes):
+    return _PARSED.get(hashlib.sha256(raw).hexdigest(), lambda: _parse(raw))
 
 
 def _png_b64(wc, colormap):
@@ -31,6 +67,10 @@ def _png_b64(wc, colormap):
 
 
 def _analyze(raw: bytes, user: str):
+    return _RESULTS.get((hashlib.sha256(raw).hexdigest(), user), lambda: _compute(raw, user))
+
+
+def _compute(raw: bytes, user: str):
     df, users = _load(raw)
     if user not in users:
         user = "Overall"

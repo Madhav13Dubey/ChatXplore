@@ -1,5 +1,21 @@
 import re
 import pandas as pd
+
+# first ': ' in a message separates the sender from the text
+SENDER_SEP = re.compile(r':\s')
+
+
+def split_sender(message):
+    """Same result as re.split('([\\w\\W]+?):\\s', message) -> (sender, text), but without the slow lazy-regex scan.
+    Returns None for messages with no sender (group notifications)."""
+    first = SENDER_SEP.search(message, 1)
+    if first is None:
+        return None
+    rest = message[first.end():]
+    # quirk kept from the original: when a second ': ' follows, the text part comes back empty
+    return message[:first.start()], '' if SENDER_SEP.search(rest, 1) else rest
+
+
 def preprocess(data):
     pattern = r'\d{1,2}/\d{1,2}/\d{2,4},\s\d{1,2}:\d{2}\s-\s'
 
@@ -18,14 +34,14 @@ def preprocess(data):
     users = []
     messages = []
     for message in df['user_message']:
-        entry = re.split('([\w\W]+?):\s', message)
-        if entry[1:]:  # user name
-            users.append(entry[1])  # before colon(:) , the string is considered as user
-            messages.append(entry[2])  # after colon , the string is considered as message(what the user as sent)
+        entry = split_sender(message)
+        if entry:  # user name
+            users.append(entry[0])  # before colon(:) , the string is considered as user
+            messages.append(entry[1])  # after colon , the string is considered as message(what the user as sent)
         else:
             users.append(
                 'group_notification')  # if there is no colon(:), then the that msg is considered as grp notifications
-            messages.append(entry[0])  # and other msg are stored in msges
+            messages.append(message)  # and other msg are stored in msges
 
     # Creation of new columns with the respective names
     df['user'] = users
