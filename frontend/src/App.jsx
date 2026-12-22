@@ -95,7 +95,7 @@ export default function App() {
       <DotGrid active={landing} />
       <div className="app">
         <header className="topbar">
-          <div className="logo"><i>C</i>ChatXplore</div>
+          <div className="logo"><i>C</i>ChatDetective</div>
           <span className="tag"><b />Private · your chat is never stored</span>
           <label className="switch">
             <input type="checkbox" role="switch" checked={dark} onChange={(e) => setDark(e.target.checked)} />
@@ -138,7 +138,7 @@ export default function App() {
             )}
           </>
         )}
-        <div className="foot">ChatXplore · Your chat is analyzed in memory and never stored.</div>
+        <div className="foot">ChatDetective · Your chat is analyzed in memory and never stored.</div>
       </div>
     </>
   )

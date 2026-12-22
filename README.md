@@ -1,4 +1,4 @@
-# 🌟  ChatXplore Features:
+# 🌟  ChatDetective Features:
 - 📊 Interactive Chat Statistics
 - 😊 Emoji Usage Breakdown  
 - 👥 Top Contact Analysis
@@ -7,7 +7,7 @@
 ---
 
 
-Welcome to the **Python base ChatXplore Project**, a sleek and insightful tool designed to transform your raw chat exports into meaningful, easy-to-understand visualizations.
+Welcome to the **Python base ChatDetective Project**, a sleek and insightful tool designed to transform your raw chat exports into meaningful, easy-to-understand visualizations.
 This project highlights key communication patterns from your personal or group chats through intuitive charts and summarier
 
 ## 📌 Project Highlights
@@ -86,7 +86,7 @@ Track your chat activity patterns through:
 
 ## 🚀 Run Locally
 
-ChatXplore is a **React** app (`frontend/`) backed by a small **Python** API (`server.py`) that reuses `preprocessor.py` and `helper.py` for the analysis. Everything runs on your machine; your chat never leaves it.
+ChatDetective is a **React** app (`frontend/`) backed by a small **Python** API (`server.py`) that reuses `preprocessor.py` and `helper.py` for the analysis. Everything runs on your machine; your chat never leaves it.
 
 ### Prerequisites
 
