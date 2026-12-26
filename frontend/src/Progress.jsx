@@ -10,6 +10,7 @@ const CUTS = [0, 18, 45, 75]
 export default function Progress({ active, upload, skeleton }) {
   const [p, setP] = useState(0)
   const [show, setShow] = useState(false)
+  const [slow, setSlow] = useState(false)
 
   useEffect(() => {
     if (!active) { setP((v) => (show ? 100 : v)); const t = setTimeout(() => setShow(false), 450); return () => clearTimeout(t) }
@@ -22,6 +23,13 @@ export default function Progress({ active, upload, skeleton }) {
     return () => clearInterval(t)
   }, [active, upload])
 
+  useEffect(() => {
+    setSlow(false)
+    if (!active) return
+    const t = setTimeout(() => setSlow(true), 10000)
+    return () => clearTimeout(t)
+  }, [active])
+
   if (!show) return null
   const s = p >= 100 ? 4 : CUTS.filter((c) => p >= c).length - 1
   return (
@@ -33,7 +41,7 @@ export default function Progress({ active, upload, skeleton }) {
         <div className="prog-steps">
           {STEPS.map((n, i) => <div key={n} className={i < s ? 'ok' : i === s ? 'on' : ''}><s />{n}</div>)}
         </div>
-        <div className="prog-hint">{HINT[s]}</div>
+        <div className="prog-hint">{active && slow ? 'Still working. The server may be waking up, which can take up to a minute.' : HINT[s]}</div>
       </div>
       {active && skeleton && <div className="prog-sk"><div /><div /><div /><div /></div>}
     </div>
