@@ -9,6 +9,7 @@ from collections import OrderedDict
 from concurrent.futures import Future
 
 from starlette.applications import Starlette
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
@@ -137,7 +138,9 @@ async def users(request):
     try:
         raw, _ = await _read(request)
         df, names = await run_in_threadpool(_load, raw)
-        return JSONResponse({"users": names, "dateRange": [str(df["only_date"].min()), str(df["only_date"].max())]})
+        # start the default analysis right away, so it is ready (or well underway) when the user asks for it
+        return JSONResponse({"users": names, "dateRange": [str(df["only_date"].min()), str(df["only_date"].max())]},
+                            background=BackgroundTask(_analyze, raw, "Overall"))
     except Exception as exc:  # unreadable or unsupported export format
         return JSONResponse({"error": f"Could not read this chat file: {exc}"}, status_code=400)
 

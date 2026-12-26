@@ -3,11 +3,15 @@ import math
 from urlextract import URLExtract
 from wordcloud import WordCloud
 extract = URLExtract()
+# URLExtract tries ~1,800 domain endings at every character. They all start with "." (or are "localhost"), so only
+# try them there: same matches, ~10x faster. Private attribute, so skip the speed-up if a new version drops it.
+if getattr(extract, '_tlds_re', None):
+    extract._tlds_re = re.compile(r'(?=[.l])(?:' + extract._tlds_re.pattern + ')', extract._tlds_re.flags)
 # A URL always has a dot between two non-space characters (or a scheme like ://). Skipping the slow URL
 # extractor for every other message gives the same count much faster.
 URL_HINT = re.compile(r'\S[.\u3002\uff0e\uff61]\S|://')
 # The word cloud only draws ~200 words, so a very large chat is sampled evenly instead of tokenizing every message.
-WORDCLOUD_MAX_MESSAGES = 10000
+WORDCLOUD_MAX_MESSAGES = 5000
 import pandas as pd
 from collections import Counter
 import emoji
