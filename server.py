@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import Future
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
@@ -32,13 +33,21 @@ class _Memo:
                 del self.items[k]
             if key in self.items:
                 self.items.move_to_end(key)
-                return self.items[key][1]
-        value = compute()
-        with self.lock:
-            self.items[key] = (now, value)
-            while len(self.items) > self.size:
-                self.items.popitem(last=False)
-        return value
+                future, owner = self.items[key][1], False
+            else:
+                future, owner = Future(), True
+                self.items[key] = (now, future)
+                while len(self.items) > self.size:
+                    self.items.popitem(last=False)
+        if owner:  # others asking for the same key meanwhile wait for this result instead of repeating the work
+            try:
+                future.set_result(compute())
+            except BaseException as exc:
+                with self.lock:
+                    if self.items.get(key, (0, None))[1] is future:
+                        del self.items[key]
+                future.set_exception(exc)
+        return future.result()
 
 
 # The same file is read by /api/users and then by every /api/analyze (one per person), so keep the parsed
@@ -120,6 +129,10 @@ async def _read(request):
     return await upload.read(), str(form.get("user") or "Overall")
 
 
+async def health(request):
+    return JSONResponse({"ok": True})
+
+
 async def users(request):
     try:
         raw, _ = await _read(request)
@@ -137,7 +150,7 @@ async def analyze(request):
         return JSONResponse({"error": f"Could not analyze this chat file: {exc}"}, status_code=400)
 
 
-routes = [Route("/api/users", users, methods=["POST"]), Route("/api/analyze", analyze, methods=["POST"])]
+routes = [Route("/api/health", health), Route("/api/users", users, methods=["POST"]), Route("/api/analyze", analyze, methods=["POST"])]
 
 # After `npm run build` the same server also serves the React app on one port.
 DIST = os.path.join(os.path.dirname(__file__), "frontend", "dist")

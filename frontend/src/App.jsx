@@ -3,6 +3,7 @@ import Dashboard from './Dashboard'
 import DotGrid from './DotGrid'
 import Landing, { Dropzone } from './Landing'
 import Progress from './Progress'
+import { chatUsers } from './chatUsers'
 import { THEMES, applyTheme } from './theme'
 
 const initialDark = () => {
@@ -10,14 +11,12 @@ const initialDark = () => {
   return saved !== null ? saved === '1' : matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-async function post(path, file, user) {
+// Sends the chat ahead of time so the server has it parsed (and cached) by the time "Show analysis" is clicked.
+// Nothing waits for this, and a failure is harmless: /api/analyze does the same work and reports any error.
+function prepare(file) {
   const body = new FormData()
   body.append('file', file)
-  if (user) body.append('user', user)
-  const res = await fetch(path, { method: 'POST', body })
-  const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || 'Something went wrong. Try again.')
-  return json
+  fetch('/api/users', { method: 'POST', body }).catch(() => {})
 }
 
 // XHR (not fetch) so we get real upload progress
@@ -46,7 +45,7 @@ export default function App() {
   const T = THEMES[mode]
 
   const [file, setFile] = useState(null)
-  const [info, setInfo] = useState(null) // { users, dateRange }
+  const [users, setUsers] = useState([])
   const [user, setUser] = useState('Overall')
   const [ran, setRan] = useState(false)
   const [data, setData] = useState(null)
@@ -57,6 +56,9 @@ export default function App() {
   const replace = useRef(null)
 
   useEffect(() => { applyTheme(mode); localStorage.setItem('cx-dark', dark ? '1' : '0') }, [mode, dark])
+
+  // The free API server sleeps when idle and needs up to a minute to start, so wake it as soon as the page opens
+  useEffect(() => { fetch('/api/health').catch(() => {}) }, [])
 
   // Spotlight: cards glow where the pointer is
   useEffect(() => {
@@ -80,8 +82,9 @@ export default function App() {
     setError('')
     if (!f.name.toLowerCase().endsWith('.txt')) { setError('Please choose the extracted .txt file, not the .zip.'); return }
     try {
-      const res = await post('/api/users', f)
-      setFile(f); setInfo(res); setUser('Overall'); setRan(false); setData(null)
+      const names = chatUsers(await f.text())
+      prepare(f)
+      setFile(f); setUsers(names); setUser('Overall'); setRan(false); setData(null)
     } catch (e) { setError(e.message) }
   }
 
@@ -121,7 +124,7 @@ export default function App() {
               <div className="field">
                 <label htmlFor="who">Analyze for</label>
                 <select id="who" className="select" value={user} onChange={(e) => onUser(e.target.value)}>
-                  {info.users.map((u) => <option key={u}>{u}</option>)}
+                  {users.map((u) => <option key={u}>{u}</option>)}
                 </select>
               </div>
               <button className="btn primary" onClick={onShow} style={{ minHeight: 42 }}>Show analysis</button>
